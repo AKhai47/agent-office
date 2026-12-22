@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers config: serves the office/ folder as a static site.
+  "name": "khaimov-hq",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./office" }
+}

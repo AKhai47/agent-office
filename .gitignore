@@ -1,0 +1,8 @@
+.env
+.runner_state.json
+outputs/
+__pycache__/
+profile.md
+office/config.js
+.pytest_cache/
+lessons.json
