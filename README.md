@@ -83,6 +83,6 @@ flowchart LR
 
 The service key only lives in `.env` on the runner's machine. `.env`, `profile.md` and `config.js` are in `.gitignore`.
 
-## My role
+## Why the checks exist
 
-I designed the org structure, the quality system and the office, and built it with Claude as my coding partner. I set the requirements, reviewed and tested each change, and ran the system on real tasks: equity valuation from SEC filings, security briefs and job-search work. The quality controls came from watching it fail. Agents quoted numbers that weren't in their sources, so I added the citation checker. Reports claimed work that never happened, so I added runner-built receipts.
+Each quality control came from watching the system fail on real tasks like equity valuation from SEC filings, security briefs and job-search work. Agents quoted numbers that weren't in their sources, so I added the citation checker. Reports claimed work that never happened, so I added receipts the runner builds from its own logs. Testers passed work that skipped part of the brief, so I added rule checks per task type and a Quality Lead on the final report.
