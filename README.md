@@ -24,7 +24,7 @@ Chief of Staff (CEO) ── Quality Lead
 ├── Research ─── Head of Research → Valuation Analyst, Forensic Accountant, Markets Writer, News Scout, Tester
 ├── Security ─── Head of Security → SolGuard Auditor, Threat Intel Analyst, Validator Watch, Tester
 ├── Engineering ─ Head of Engineering → Claude Code Builder, Skyrender Astronomer, QA Reviewer, Tester
-├── Career ───── Head of Career → Cover Letter Writer, Job Scout, Tester
+├── Career ───── Head of Career → Job Scout, Tester
 └── Performance Lead (coaching and retraining)
 ```
 
