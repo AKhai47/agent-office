@@ -350,7 +350,7 @@ def list_renders(count=8):
 @tool("read_profile", "Anthony's career profile, background and cover-letter rules.")
 def read_profile():
     p = config.PROFILE_FILE
-    return p.read_text(encoding="utf-8") if p.exists() else f"No profile file at {p}. Copy profile.example.md to profile.md and fill it in."
+    return p.read_text(encoding="utf-8") if p.exists() else "No profile file found."
 
 
 read_profile.max_chars = 30000

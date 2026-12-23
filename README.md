@@ -49,7 +49,7 @@ AI agents make things up, skip parts of a brief and pad their answers. Most of t
 ## Security
 
 - **Web fetches can't reach private networks.** Every URL, and every redirect hop, is resolved and checked against private, loopback and cloud metadata addresses.
-- **No shell for tools.** Commands from `.env` run as argument lists, inputs are validated, and git refs can't be passed as options.
+- **No shell for tools.** Tool commands run as argument lists, inputs are validated, and git refs can't be passed as options.
 - **Reports are sanitized** with DOMPurify before rendering, and CDN scripts are pinned with integrity hashes.
 - Tests for these guards live in `tests/test_security.py` and run on every push.
 
