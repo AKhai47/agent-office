@@ -1,4 +1,5 @@
 -- Migration 002: testers and performance reviews. Run once in the Supabase SQL editor.
+-- Note: migration_004_owners.sql later limits these policies to the accounts in public.owners.
 
 alter table public.agents add column if not exists strikes int not null default 0;
 alter table public.agents add column if not exists generation int not null default 1;

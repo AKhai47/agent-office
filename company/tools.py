@@ -3,13 +3,14 @@
 import datetime as dt
 import ipaddress
 import json
+import os
 import re
 import shlex
 import socket
 import subprocess
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -43,19 +44,29 @@ def _public_url(url):
     if p.scheme not in ("http", "https") or not p.hostname:
         raise ValueError("Only http(s) URLs")
     for info in socket.getaddrinfo(p.hostname, None):
-        ip = ipaddress.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if getattr(ip, "ipv4_mapped", None):
+            ip = ip.ipv4_mapped
+        if not ip.is_global:
             raise ValueError("Private network addresses are blocked")
 
 
 def _get(url, **kw):
-    host = urlparse(url).hostname or ""
-    ua = config.SEC_USER_AGENT if host.endswith("sec.gov") else BROWSER_UA
-    if host.endswith("sec.gov") and not ua:
-        raise RuntimeError("Set SEC_USER_AGENT in .env (SEC requires a name and email)")
-    r = requests.get(url, headers={"User-Agent": ua, "Accept-Encoding": "gzip, deflate"}, timeout=30, **kw)
-    r.raise_for_status()
-    return r
+    # Follow redirects by hand so every hop is checked, not just the first URL.
+    for _ in range(6):
+        _public_url(url)
+        host = urlparse(url).hostname or ""
+        ua = config.SEC_USER_AGENT if host.endswith("sec.gov") else BROWSER_UA
+        if host.endswith("sec.gov") and not ua:
+            raise RuntimeError("Set SEC_USER_AGENT in .env (SEC requires a name and email)")
+        r = requests.get(url, headers={"User-Agent": ua, "Accept-Encoding": "gzip, deflate"}, timeout=30,
+                         allow_redirects=False, **kw)
+        if r.is_redirect and r.headers.get("location"):
+            url = urljoin(url, r.headers["location"])
+            continue
+        r.raise_for_status()
+        return r
+    raise ValueError("Too many redirects")
 
 
 @tool("fetch_url", "Fetch a web page or SEC document and return readable text. Use start to page through long documents.",
@@ -262,9 +273,19 @@ def run_solguard(name):
     if not config.SOLGUARD_CMD:
         return "SOLGUARD_CMD is not set in .env, so audit by reading the contract yourself."
     p = _safe_child(config.CONTRACTS_DIR, name)
-    cmd = config.SOLGUARD_CMD.replace("{file}", shlex.quote(str(p)))
-    r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=900)
+    r = _run_template(config.SOLGUARD_CMD, "{file}", str(p), timeout=900)
     return _clip(f"exit {r.returncode}\n{r.stdout}\n{r.stderr}", 30000)
+
+
+def _run_template(template, key, value, timeout):
+    """Run a command from .env with one placeholder filled in, without a shell,
+    so the value can never be read as extra commands (cmd.exe ignores shlex quoting)."""
+    parts = shlex.split(template, posix=os.name != "nt")
+    parts = [os.path.expanduser(t.strip('"')) for t in parts]
+    if not any(key in t for t in parts):
+        raise ValueError(f"The command template must contain {key}")
+    args = [t.replace(key, value) for t in parts]
+    return subprocess.run(args, capture_output=True, text=True, timeout=timeout)
 
 
 # ---------------------------------------------------------------- engineering
@@ -297,7 +318,9 @@ def git_status(repo):
 @tool("git_diff", "Diff of a repo: uncommitted changes, or against a ref like HEAD~1.",
       {"repo": {"type": "string"}, "ref": {"type": "string"}}, ["repo"])
 def git_diff(repo, ref=None):
-    return _git(repo, "diff", *([ref] if ref else []))
+    if ref and (ref.startswith("-") or not re.fullmatch(r"[\w./~^@{}-]{1,100}", ref)):
+        raise ValueError("Not a valid git ref")
+    return _git(repo, "diff", *([ref] if ref else []), "--")
 
 
 @tool("read_repo_file", "Read a file inside a repo.", {"repo": {"type": "string"}, "path": {"type": "string"}}, ["repo", "path"])
@@ -307,8 +330,9 @@ def read_repo_file(repo, path):
 
 @tool("skyrender_render", "Render a sky target (e.g. m42, m51, 'NGC 7000') with skyrender.", {"target": {"type": "string"}}, ["target"])
 def skyrender_render(target):
-    cmd = config.SKYRENDER_CMD.replace("{target}", shlex.quote(target))
-    r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=1200)
+    if not re.fullmatch(r"[\w .+-]{1,64}", target):
+        raise ValueError("Targets may only use letters, numbers, spaces and . + - _")
+    r = _run_template(config.SKYRENDER_CMD, "{target}", target, timeout=1200)
     return {"exit": r.returncode, "output": _clip(r.stdout + r.stderr, 6000), "latest_renders": list_renders(3)}
 
 

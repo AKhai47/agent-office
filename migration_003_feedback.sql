@@ -1,4 +1,5 @@
 -- 003: report ratings, per-request token limits, and the Quality Lead's role.
+-- Note: migration_004_owners.sql later limits these policies to the accounts in public.owners.
 -- Run once in Supabase (SQL Editor), then restart the runner.
 
 create table if not exists public.feedback (

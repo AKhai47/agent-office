@@ -1,5 +1,7 @@
 # Agent Office
 
+[![tests](https://github.com/AKhai47/agent-office/actions/workflows/tests.yml/badge.svg)](https://github.com/AKhai47/agent-office/actions/workflows/tests.yml)
+
 A company of 23 Claude agents with a chain of command, automated quality checks and a live 3D office that shows what every agent is doing.
 
 I built this to learn how to get reliable work out of AI agents, not just answers. Every request I send goes through planning, delegation, testing and review before it reaches me, and every claim in a report has to hold up against its source.
@@ -44,6 +46,14 @@ AI agents make things up, skip parts of a brief and pad their answers. Most of t
 ![Inbox: reports waiting to be read](docs/inbox-reports.jpg)
 ![Performance reviews: what the tester found and how the agent was coached or retrained](docs/performance-reviews.jpg)
 
+## Security
+
+- **Owner-only database.** Row-level security limits every table to the accounts in an `owners` table, so the public anon key and an accidental open sign-up can't expose tasks or approve runs. The runner's service key never leaves `.env`.
+- **Web fetches can't reach private networks.** Every URL, and every redirect hop, is resolved and checked against private, loopback and cloud metadata addresses.
+- **No shell for tools.** Commands from `.env` run as argument lists, inputs are validated, and git refs can't be passed as options.
+- **Reports are sanitized** with DOMPurify before rendering, and CDN scripts are pinned with integrity hashes.
+- Tests for these guards live in `tests/test_security.py` and run on every push.
+
 ## Cost controls
 
 - Prompt caching on every agent's instructions and conversation, so repeated context costs about 10%.
@@ -70,7 +80,11 @@ flowchart LR
 **Demo (no setup):** open `office/index.html` through any local web server, for example `python -m http.server` in the `office` folder. With no `config.js` it runs a simulated company so you can watch the flow.
 
 **Full setup:**
-1. Create a Supabase project, run `schema.sql`, then `migration_002_hr.sql` and `migration_003_feedback.sql`. Add one user and turn off sign-ups.
+1. Create a Supabase project and run `schema.sql`. Create your user under Authentication, turn off sign-ups, then add yourself as the owner:
+   ```sql
+   insert into public.owners (user_id) values ('<your user id>');
+   ```
+   Existing projects: run `migration_002_hr.sql`, `migration_003_feedback.sql` and `migration_004_owners.sql` in order instead.
 2. Runner (Python 3.11+):
    ```bash
    pip install -r requirements.txt
