@@ -48,7 +48,6 @@ AI agents make things up, skip parts of a brief and pad their answers. Most of t
 
 ## Security
 
-- **Owner-only database.** Row-level security limits every table to the accounts in an `owners` table, so the public anon key and an accidental open sign-up can't expose tasks or approve runs. The runner's service key never leaves `.env`.
 - **Web fetches can't reach private networks.** Every URL, and every redirect hop, is resolved and checked against private, loopback and cloud metadata addresses.
 - **No shell for tools.** Commands from `.env` run as argument lists, inputs are validated, and git refs can't be passed as options.
 - **Reports are sanitized** with DOMPurify before rendering, and CDN scripts are pinned with integrity hashes.
@@ -64,38 +63,22 @@ AI agents make things up, skip parts of a brief and pad their answers. Most of t
 
 ```mermaid
 flowchart LR
-    O["3D office<br/>(Three.js, Cloudflare)"] <-->|tasks, live updates| S[("Supabase<br/>Postgres + Realtime")]
+    O["3D office<br/>(Three.js, Cloudflare)"] <-->|tasks, live updates| S[("Database<br/>tasks + live updates")]
     S <-->|claims tasks, writes results| R["Runner<br/>(Python, Anthropic SDK)"]
     R --> T["Tools: SEC EDGAR, NVD, web search,<br/>Solana RPC, git, Claude Code"]
 ```
 
 - **Office** (`office/index.html`): a single-page Three.js scene. Each agent has a desk, a status, live monitors and a personnel file. Includes an Inbox (approvals, reports, reviews, memos, messages), a report reader and quick-action forms with PDF upload.
-- **Database** (`schema.sql`, migrations): tasks, agents, events, reviews and feedback tables with row-level security and realtime.
+- **Database**: holds tasks, agents, events, reviews and ratings, and pushes live updates to the office.
 - **Runner** (`company/`): picks up tasks by priority, runs each agent's tool loop, delegates, tests, retries and records everything. `checks.py` holds the citation and rule checks.
 
-**Stack:** Python, Anthropic API (tool use, prompt caching), Supabase (Postgres, RLS, Realtime), Three.js, Cloudflare Workers, pytest.
+**Stack:** Python, Anthropic API (tool use, prompt caching), Postgres, Three.js, Cloudflare Workers, pytest.
 
 ## Try it
 
-**Demo (no setup):** open `office/index.html` through any local web server, for example `python -m http.server` in the `office` folder. With no `config.js` it runs a simulated company so you can watch the flow.
+Open `office/index.html` through any local web server, for example `python -m http.server` in the `office` folder. It runs a simulated company so you can watch requests move through planning, delegation, testing and review.
 
-**Full setup:**
-1. Create a Supabase project and run `schema.sql`. Create your user under Authentication, turn off sign-ups, then add yourself as the owner:
-   ```sql
-   insert into public.owners (user_id) values ('<your user id>');
-   ```
-   Existing projects: run `migration_002_hr.sql`, `migration_003_feedback.sql` and `migration_004_owners.sql` in order instead.
-2. Runner (Python 3.11+):
-   ```bash
-   pip install -r requirements.txt
-   cp .env.example .env              # Supabase URL + service key, Anthropic key, SEC user agent
-   cp profile.example.md profile.md  # only needed for the Career agents
-   python -m company.runner
-   ```
-3. Office: copy `office/config.example.js` to `office/config.js` with the Supabase URL and anon key, then deploy the `office` folder (Cloudflare Pages or Workers static assets).
-4. Tests: `python -m pytest -q`.
-
-The service key only lives in `.env` on the runner's machine. `.env`, `profile.md` and `config.js` are in `.gitignore`.
+Run the tests with `pip install -r requirements.txt` and `python -m pytest -q`.
 
 ## Why the checks exist
 

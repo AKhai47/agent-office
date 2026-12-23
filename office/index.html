@@ -270,7 +270,7 @@ body.below #tags,body.below #floorLabels,body.below .wtags{display:none}
 <div id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <form class="glass" id="authForm">
     <h2 id="authTitle">Sign in to your company</h2>
-    <p class="meta">Use the account you created in Supabase.</p>
+    <p class="meta">Sign in with your account.</p>
     <input id="authEmail" type="email" placeholder="Email" autocomplete="username" required>
     <input id="authPass" type="password" placeholder="Password" autocomplete="current-password" required>
     <button class="btn primary" type="submit">Sign in</button>
@@ -3405,7 +3405,7 @@ async function sendRating(rating, note) {
   const row = {task_id: rdTask.id, rating, note: note || ''};
   if (LIVE) {
     const {error} = await sb.from('feedback').insert(row);
-    if (error) { toast(/feedback/.test(error.message) ? 'Run migration_003_feedback.sql in Supabase to save ratings.' : 'Could not save: ' + error.message); return; }
+    if (error) { toast(/feedback/.test(error.message) ? 'Ratings are not set up on this database yet.' : 'Could not save: ' + error.message); return; }
   }
   store.feedback.set(rdTask.id, {...row, created_at: nowISO()});
   $('rdNote').classList.remove('open');
@@ -3684,7 +3684,7 @@ async function decide(id, ok) {
 }
 function setChip(text, color) { $('chipTxt').textContent = text; $('chip').querySelector('.dot').style.background = color; }
 function refreshChip() {
-  if (!LIVE) return setChip('Demo company · connect Supabase to go live', '#9aa4b2');
+  if (!LIVE) return setChip('Demo company', '#9aa4b2');
   if (!store.session) return;
   if (runnerOnline()) {
     const r = store.runner;
@@ -3788,7 +3788,7 @@ async function dWorker(id, t) {
         await sleep(5000);
       }
     }
-    dSet(t, {status: 'done', result: `${store.agents.get(id).name} finished “${t.title}”.\n\n(Demo output. Connect Supabase and run the runner for real results.)`});
+    dSet(t, {status: 'done', result: `${store.agents.get(id).name} finished “${t.title}”.\n\n(Demo output. Run the live company for real results.)`});
     dAgent(id, {status: 'done', progress: 100, detail: 'Handed in'});
     dEvent(id, 'Finished: ' + t.title, 'done');
     setTimeout(() => { const a = store.agents.get(id); if (a?.status === 'done') dAgent(id, {status: 'idle', task: '', detail: '', progress: null}); }, 9000);
